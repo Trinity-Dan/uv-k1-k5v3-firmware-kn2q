@@ -58,7 +58,8 @@ static const AddrMapping_t ADDR_MAPPINGS[] = {
     _MK_MAPPING(0x00e000, 0x0f50, 0x1bd0),  //
     _MK_MAPPING(HOLE_ADDR, 0x1bd0, 0x1c00), //
     _MK_MAPPING(0x00f000, 0x1c00, 0x1d00),  //
-    _MK_MAPPING(HOLE_ADDR, 0x1d00, 0x1e00), //
+    _MK_MAPPING(0x00d000, 0x1d00, 0x1dd0),  // extended scan lists 4-11, 207 bytes
+    _MK_MAPPING(HOLE_ADDR, 0x1dd0, 0x1e00), //
     _MK_MAPPING(0x010000, 0x1e00, 0x1f90),  //
     _MK_MAPPING(HOLE_ADDR, 0x1f90, 0x1ff0), //
     _MK_MAPPING(0x00c000, 0x1ff0, 0x2000),  //

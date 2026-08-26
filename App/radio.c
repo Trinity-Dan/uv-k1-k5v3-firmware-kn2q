@@ -67,48 +67,87 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
     if (att.band > BAND7_470MHz)
         return false;
 
-    if (!checkScanList || scanList > 4)
+    // Scan-list mapping:
+    //   0     = channels in no scan list
+    //   1..3  = legacy scan lists
+    //   4..11 = extended scan lists
+    //   12    = union of scan lists 1..11
+    //   13    = all programmed channels
+    if (!checkScanList || scanList == 13)
         return true;
 
-    /*
-    if(scanList == 0 && (att.scanlist1 == 1 || att.scanlist2 == 1 || att.scanlist3 == 1))
-    {
-        return false;
-    }
-    else if(scanList == 1 && att.scanlist1 != 1)
-    {
-        return false;
-    }
-    else if(scanList == 2 && att.scanlist2 != 1)
-    {
-        return false;
-    }
-    else if(scanList == 3 && att.scanlist3 != 1)
-    {
-        return false;
-    }
-    else if(scanList == 4 && (att.scanlist1 == 0 && att.scanlist2 == 0 && att.scanlist3 == 0))
-    {
-        return false;
-    }
-    */
+    const bool legacyMembership =
+        att.scanlist1 || att.scanlist2 || att.scanlist3;
 
-    if ((scanList == 0 && (att.scanlist1 == 1 || att.scanlist2 == 1 || att.scanlist3 == 1)) ||
-        (scanList == 1 && att.scanlist1 != 1) ||
-        (scanList == 2 && att.scanlist2 != 1) ||
-        (scanList == 3 && att.scanlist3 != 1) ||
-        (scanList == 4 && (att.scanlist1 == 0 && att.scanlist2 == 0 && att.scanlist3 == 0))) {
-        return false;
+    uint8_t extScanMask = 0;
+
+    // Extended membership is needed for no-list, lists 4..11,
+    // and the combined 1..11 mode.
+    if (scanList == 0 || (scanList >= 4 && scanList <= 12))
+    {
+        static int8_t extScanFormatInitialized = -1;
+
+        if (extScanFormatInitialized < 0)
+        {
+            uint8_t marker = 0xFF;
+            PY25Q16_ReadBuffer(0x00D0CF, &marker, 1);
+            extScanFormatInitialized = (marker == 0xA5);
+        }
+
+        uint8_t storedMask = 0xFF;
+        PY25Q16_ReadBuffer(0x00D000 + channel, &storedMask, 1);
+
+        // Before CHIRP initializes the extended region, erased flash
+        // means no membership. After initialization, 0xFF legitimately
+        // means membership in all extended banks 4 through 11.
+        if (extScanFormatInitialized || storedMask != 0xFF)
+            extScanMask = storedMask;
     }
 
-    //return true;
+    bool channelMatches = false;
 
-    // I don't understand what this code is for...
-    
-    const uint8_t PriorityCh1 = gEeprom.SCANLIST_PRIORITY_CH1[scanList - 1];
-    const uint8_t PriorityCh2 = gEeprom.SCANLIST_PRIORITY_CH2[scanList - 1];
+    if (scanList == 0)
+    {
+        channelMatches = !legacyMembership && extScanMask == 0;
+    }
+    else if (scanList == 1)
+    {
+        channelMatches = att.scanlist1;
+    }
+    else if (scanList == 2)
+    {
+        channelMatches = att.scanlist2;
+    }
+    else if (scanList == 3)
+    {
+        channelMatches = att.scanlist3;
+    }
+    else if (scanList >= 4 && scanList <= 11)
+    {
+        const uint8_t mask = 1u << (scanList - 4);
+        channelMatches = (extScanMask & mask) != 0;
+    }
+    else if (scanList == 12)
+    {
+        channelMatches = legacyMembership || extScanMask != 0;
+    }
 
-    return PriorityCh1 != channel && PriorityCh2 != channel;
+    if (!channelMatches)
+        return false;
+    // Priority channels exist only for the three legacy lists.
+    // Stock v4.3.2 indexed these arrays for special scan modes too,
+    // which could read beyond the 3-element arrays.
+    if (scanList >= 1 && scanList <= 3)
+    {
+        const uint8_t PriorityCh1 =
+            gEeprom.SCANLIST_PRIORITY_CH1[scanList - 1];
+        const uint8_t PriorityCh2 =
+            gEeprom.SCANLIST_PRIORITY_CH2[scanList - 1];
+
+        return PriorityCh1 != channel && PriorityCh2 != channel;
+    }
+
+    return true;
 }
 
 uint8_t RADIO_FindNextChannel(uint8_t Channel, int8_t Direction, bool bCheckScanList, uint8_t VFO)

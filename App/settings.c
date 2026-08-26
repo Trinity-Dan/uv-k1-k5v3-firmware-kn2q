@@ -87,7 +87,9 @@ void SETTINGS_InitEEPROM(void)
     #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
         gEeprom.VFO_OPEN = Data[7] & 0x01;
         gEeprom.CURRENT_STATE = (Data[7] >> 1) & 0x07;
-        gEeprom.CURRENT_LIST = (Data[7] >> 4) & 0x07;
+        gEeprom.CURRENT_LIST = (Data[7] >> 4) & 0x0F;
+        if (gEeprom.CURRENT_LIST > 13)
+            gEeprom.CURRENT_LIST = 0;
     #else
         gEeprom.VFO_OPEN              = (Data[7] < 2) ? Data[7] : true;
     #endif
@@ -246,7 +248,7 @@ void SETTINGS_InitEEPROM(void)
 
     // 0F18..0F1F
     PY25Q16_ReadBuffer(0x009000, Data, 8);
-    gEeprom.SCAN_LIST_DEFAULT = (Data[0] < 6) ? Data[0] : 0;  // we now have 'all' channel scan option
+    gEeprom.SCAN_LIST_DEFAULT = (Data[0] < 14) ? Data[0] : 0;  // lists 1-11, combined, and all
 
     // Fake data
     /*
@@ -714,7 +716,7 @@ void SETTINGS_SaveSettings(void)
     #endif
 
     #ifdef ENABLE_FEAT_F4HWN_RESUME_STATE
-        State[7] = (gEeprom.VFO_OPEN & 0x01) | ((gEeprom.CURRENT_STATE & 0x07) << 1) | ((gEeprom.SCAN_LIST_DEFAULT & 0x07) << 4);
+        State[7] = (gEeprom.VFO_OPEN & 0x01) | ((gEeprom.CURRENT_STATE & 0x07) << 1) | ((gEeprom.SCAN_LIST_DEFAULT & 0x0F) << 4);
     #else
         State[7] = gEeprom.VFO_OPEN;
     #endif
@@ -1120,7 +1122,7 @@ State[1] = 0
         // 0x0E78
         PY25Q16_ReadBuffer(0x004000, State, sizeof(State));
         //State[11] = (gEeprom.CURRENT_STATE << 4) | (gEeprom.BATTERY_SAVE & 0x0F);
-        State[15] = (gEeprom.VFO_OPEN & 0x01) | ((gEeprom.CURRENT_STATE & 0x07) << 1) | ((gEeprom.SCAN_LIST_DEFAULT & 0x07) << 4);
+        State[15] = (gEeprom.VFO_OPEN & 0x01) | ((gEeprom.CURRENT_STATE & 0x07) << 1) | ((gEeprom.SCAN_LIST_DEFAULT & 0x0F) << 4);
         PY25Q16_WriteBuffer(0x004000, State, sizeof(State), true);
     }
 #endif

@@ -938,11 +938,11 @@ void UI_DisplayMenu(void)
         case MENU_S_LIST:
             if (gSubMenuSelection == 0)
                 strcpy(String, "LIST [0]\nNO LIST");
-            else if (gSubMenuSelection < 4)
+            else if (gSubMenuSelection <= 11)
                 sprintf(String, "LIST [%u]", gSubMenuSelection);
-            else if (gSubMenuSelection == 4)
-                strcpy(String, "LISTS\n[1, 2, 3]");
-            else if (gSubMenuSelection == 5)
+            else if (gSubMenuSelection == 12)
+                strcpy(String, "LISTS\n[1-11]");
+            else
                 strcpy(String, "ALL");
             break;
 
