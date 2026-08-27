@@ -104,7 +104,7 @@ void UI_DisplayStatus()
                     strcpy(str, "ALL");
                 }
 
-                GUI_DisplaySmallest(str, 0, 1, true, true);
+                GUI_DisplaySmallest(str, 1, 1, true, true);
             }
             else {  // frequency mode
                 memcpy(line + x + 1, gFontS, sizeof(gFontS));
