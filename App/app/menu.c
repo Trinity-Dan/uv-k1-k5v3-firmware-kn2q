@@ -33,6 +33,7 @@
 #include "frequencies.h"
 #include "helper/battery.h"
 #include "misc.h"
+#include "radio.h"
 #include "settings.h"
 #if defined(ENABLE_OVERLAY)
     #include "sram-overlay.h"
@@ -237,6 +238,14 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
         case MENU_S_ADD1:
         case MENU_S_ADD2:
         case MENU_S_ADD3:
+        case MENU_S_ADD4:
+        case MENU_S_ADD5:
+        case MENU_S_ADD6:
+        case MENU_S_ADD7:
+        case MENU_S_ADD8:
+        case MENU_S_ADD9:
+        case MENU_S_ADD10:
+        case MENU_S_ADD11:
         case MENU_STE:
         case MENU_D_ST:
 #ifdef ENABLE_DTMF_CALLING
@@ -681,6 +690,27 @@ void MENU_AcceptSetting(void)
             gVfoConfigureMode = VFO_CONFIGURE;
             gFlagResetVfos    = true;
             return;
+
+        case MENU_S_ADD4:
+        case MENU_S_ADD5:
+        case MENU_S_ADD6:
+        case MENU_S_ADD7:
+        case MENU_S_ADD8:
+        case MENU_S_ADD9:
+        case MENU_S_ADD10:
+        case MENU_S_ADD11:
+        {
+            const uint8_t scanList = 4 +
+                (UI_MENU_GetCurrentMenuId() - MENU_S_ADD4);
+
+            if (RADIO_SetExtendedScanListMembership(
+                    gTxVfo->CHANNEL_SAVE, scanList, gSubMenuSelection != 0))
+            {
+                gVfoConfigureMode = VFO_CONFIGURE;
+                gFlagResetVfos    = true;
+            }
+            return;
+        }
 
         case MENU_STE:
             gEeprom.TAIL_TONE_ELIMINATION = gSubMenuSelection;
@@ -1174,6 +1204,23 @@ void MENU_ShowCurrentSetting(void)
         case MENU_S_ADD3:
             gSubMenuSelection = gTxVfo->SCANLIST3_PARTICIPATION;
             break;
+
+        case MENU_S_ADD4:
+        case MENU_S_ADD5:
+        case MENU_S_ADD6:
+        case MENU_S_ADD7:
+        case MENU_S_ADD8:
+        case MENU_S_ADD9:
+        case MENU_S_ADD10:
+        case MENU_S_ADD11:
+        {
+            const uint8_t scanList = 4 +
+                (UI_MENU_GetCurrentMenuId() - MENU_S_ADD4);
+            const uint8_t mask = RADIO_GetExtendedScanListMask(
+                gTxVfo->CHANNEL_SAVE);
+            gSubMenuSelection = (mask >> (scanList - 4)) & 1u;
+            break;
+        }
 
         case MENU_STE:
             gSubMenuSelection = gEeprom.TAIL_TONE_ELIMINATION;

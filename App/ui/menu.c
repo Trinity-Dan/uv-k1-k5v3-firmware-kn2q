@@ -66,6 +66,14 @@ const t_menu_item MenuList[] =
     {"ScAdd1",      MENU_S_ADD1        },
     {"ScAdd2",      MENU_S_ADD2        },
     {"ScAdd3",      MENU_S_ADD3        },
+    {"ScAd4",       MENU_S_ADD4        },
+    {"ScAd5",       MENU_S_ADD5        },
+    {"ScAd6",       MENU_S_ADD6        },
+    {"ScAd7",       MENU_S_ADD7        },
+    {"ScAd8",       MENU_S_ADD8        },
+    {"ScAd9",       MENU_S_ADD9        },
+    {"ScAd10",      MENU_S_ADD10       },
+    {"ScAd11",      MENU_S_ADD11       },
     {"ChSave",      MENU_MEM_CH        }, // was "MEM-CH"
     {"ChDele",      MENU_DEL_CH        }, // was "DEL-CH"
     {"ChName",      MENU_MEM_NAME      },
@@ -790,6 +798,14 @@ void UI_DisplayMenu(void)
         case MENU_S_ADD1:
         case MENU_S_ADD2:
         case MENU_S_ADD3:
+        case MENU_S_ADD4:
+        case MENU_S_ADD5:
+        case MENU_S_ADD6:
+        case MENU_S_ADD7:
+        case MENU_S_ADD8:
+        case MENU_S_ADD9:
+        case MENU_S_ADD10:
+        case MENU_S_ADD11:
         case MENU_STE:
         case MENU_D_ST:
 #ifdef ENABLE_DTMF_CALLING

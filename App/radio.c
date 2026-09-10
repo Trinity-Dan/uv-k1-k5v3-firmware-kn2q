@@ -53,6 +53,75 @@ const char gModulationStr[MODULATION_UKNOWN][4] = {
 #endif
 };
 
+#define EXT_SCAN_LIST_ADDRESS       0x00D000u
+#define EXT_SCAN_LIST_CHANNELS      207u
+#define EXT_SCAN_LIST_MARKER_ADDR   (EXT_SCAN_LIST_ADDRESS + EXT_SCAN_LIST_CHANNELS)
+#define EXT_SCAN_LIST_MARKER        0xA5u
+
+static int8_t gExtScanFormatInitialized = -1;
+
+static bool RADIO_ExtendedScanListsInitialized(void)
+{
+    if (gExtScanFormatInitialized < 0)
+    {
+        uint8_t marker = 0xFF;
+        PY25Q16_ReadBuffer(EXT_SCAN_LIST_MARKER_ADDR, &marker, 1);
+        gExtScanFormatInitialized = (marker == EXT_SCAN_LIST_MARKER);
+    }
+
+    return gExtScanFormatInitialized != 0;
+}
+
+uint8_t RADIO_GetExtendedScanListMask(uint16_t channel)
+{
+    if (!IS_MR_CHANNEL(channel))
+        return 0;
+
+    uint8_t storedMask = 0xFF;
+    PY25Q16_ReadBuffer(EXT_SCAN_LIST_ADDRESS + channel, &storedMask, 1);
+
+    // In an uninitialized region, erased flash means no membership.
+    // Non-erased bytes from an earlier KN2Q build remain usable.
+    if (!RADIO_ExtendedScanListsInitialized() && storedMask == 0xFF)
+        return 0;
+
+    return storedMask;
+}
+
+bool RADIO_SetExtendedScanListMembership(uint16_t channel, uint8_t scanList, bool enabled)
+{
+    if (!IS_MR_CHANNEL(channel) || scanList < 4 || scanList > 11)
+        return false;
+
+    uint8_t extScanMask = RADIO_GetExtendedScanListMask(channel);
+
+    if (!RADIO_ExtendedScanListsInitialized())
+    {
+        uint8_t extScanData[EXT_SCAN_LIST_CHANNELS + 1];
+        PY25Q16_ReadBuffer(EXT_SCAN_LIST_ADDRESS, extScanData, sizeof(extScanData));
+
+        // Normalize erased membership bytes to "no extended banks" while
+        // preserving any non-erased data written by an earlier KN2Q build.
+        for (uint16_t i = 0; i < EXT_SCAN_LIST_CHANNELS; i++)
+        {
+            if (extScanData[i] == 0xFF)
+                extScanData[i] = 0;
+        }
+
+        extScanData[EXT_SCAN_LIST_CHANNELS] = EXT_SCAN_LIST_MARKER;
+        PY25Q16_WriteBuffer(EXT_SCAN_LIST_ADDRESS, extScanData, sizeof(extScanData), false);
+        gExtScanFormatInitialized = 1;
+    }
+
+    const uint8_t bit = 1u << (scanList - 4);
+    const uint8_t newMask = enabled ? (extScanMask | bit) : (extScanMask & ~bit);
+
+    if (newMask != extScanMask)
+        PY25Q16_WriteBuffer(EXT_SCAN_LIST_ADDRESS + channel, &newMask, 1, false);
+
+    return true;
+}
+
 bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanList)
 {
     // return true if the channel appears valid
@@ -85,23 +154,7 @@ bool RADIO_CheckValidChannel(uint16_t channel, bool checkScanList, uint8_t scanL
     // and the combined 1..11 mode.
     if (scanList == 0 || (scanList >= 4 && scanList <= 12))
     {
-        static int8_t extScanFormatInitialized = -1;
-
-        if (extScanFormatInitialized < 0)
-        {
-            uint8_t marker = 0xFF;
-            PY25Q16_ReadBuffer(0x00D0CF, &marker, 1);
-            extScanFormatInitialized = (marker == 0xA5);
-        }
-
-        uint8_t storedMask = 0xFF;
-        PY25Q16_ReadBuffer(0x00D000 + channel, &storedMask, 1);
-
-        // Before CHIRP initializes the extended region, erased flash
-        // means no membership. After initialization, 0xFF legitimately
-        // means membership in all extended banks 4 through 11.
-        if (extScanFormatInitialized || storedMask != 0xFF)
-            extScanMask = storedMask;
+        extScanMask = RADIO_GetExtendedScanListMask(channel);
     }
 
     bool channelMatches = false;
