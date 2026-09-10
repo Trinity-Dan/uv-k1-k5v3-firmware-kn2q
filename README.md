@@ -1,21 +1,28 @@
-# KN2Q Firmware for the Quansheng UV-K1 and UV-K5 V3
+# KN2Q Firmware v1.0.0 for the Quansheng UV-K1 and UV-K5 V3
 
-Custom firmware for Quansheng radios based on the **PY32F071 MCU**, derived from the F4HWN Fusion firmware.
+Custom firmware for supported Quansheng radios using the **PY32F071 MCU**. KN2Q v1.0.0 is based on **F4HWN v4.3.2**, retains its **Egzumer v0.22** lineage, and focuses on practical radio and scanning functions rather than later F4HWN feature development.
 
-The primary change in this fork is support for **eleven independent scan banks**. A memory channel can belong to any combination of Scan Banks 1–11, allowing flexible channel organization without creating duplicate memories.
+The defining change is support for **eleven independent scan banks**. A memory channel can belong to any combination of Banks 1–11, allowing flexible organization without duplicate channel memories.
 
 > [!IMPORTANT]
-> This firmware is intended for supported **UV-K1 and UV-K5 V3 hardware using the PY32F071 MCU**. It is not intended for the original UV-K5 V1 hardware based on the DP32G030 MCU. Confirm your radio model and hardware revision before flashing.
+> This firmware is intended for UV-K1 and UV-K5 V3 hardware using the PY32F071 MCU. It is not intended for the original UV-K5 V1 based on the DP32G030 MCU. Confirm the model and hardware revision before flashing.
 
-## What This Fork Adds
+## KN2Q v1.0.0
+
+This is the first complete KN2Q release and establishes an independent version line. The F4HWN and Egzumer versions identify its source lineage, not the KN2Q release number.
+
+### KN2Q changes
 
 - Eleven independently selectable scan banks
-- Multiple scan-bank memberships for each memory channel
-- On-radio selection and control of the expanded scan banks
-- Compatibility with the matching KN2Q CHIRP driver
-- The features and improvements inherited from F4HWN Fusion
-
-Eleven scan banks make it possible to organize channels by location, service, activity, or operating role while allowing a frequently used channel to appear in several banks. For example, one channel could be included in local, travel, event, or emergency-monitoring banks without being programmed more than once.
+- Multiple scan-bank memberships per memory channel
+- Active modes for no-bank channels (`0`), Banks `1`–`11`, combined `1-11`, and `ALL`
+- On-radio `ScAd4` through `ScAd11` menu controls for assigning the current memory channel to extended banks
+- Existing `ScAdd1` through `ScAdd3` controls retained for the legacy banks
+- Matching KN2Q CHIRP driver with per-channel Bank 1–11 fields
+- Compact numeric scan-bank indicator in the top-left status area
+- Small-font display for multi-digit and combined bank modes
+- One-pixel left inset for the scan-bank indicator
+- Firmware identification changed to `KN2Q v1.0.0`
 
 ## Supported Radios
 
@@ -24,9 +31,31 @@ Eleven scan banks make it possible to organize channels by location, service, ac
 
 This repository continues the PY32F071 port developed by [muzkr](https://github.com/muzkr) and [F4HWN](https://github.com/armel).
 
+## Using the Eleven Scan Banks
+
+### Assign banks on the radio
+
+Select a saved memory channel, open the menu, and use:
+
+- `ScAdd1`, `ScAdd2`, and `ScAdd3` for Banks 1–3
+- `ScAd4` through `ScAd11` for Banks 4–11
+
+Set each entry to `ON` or `OFF`. Changing one bank preserves the channel's membership in every other bank. These controls apply to saved memory channels, not frequency/VFO channels.
+
+### Select a scan mode
+
+- `0`: channels assigned to no scan bank
+- `1`–`11`: the selected individual bank
+- `1-11`: the union of all eleven banks
+- `ALL`: every programmed channel
+
+### Assign banks with CHIRP
+
+The matching KN2Q driver exposes Bank 1–11 membership fields for each memory channel. A channel may belong to any combination of banks.
+
 ## Major Inherited Features
 
-This fork retains the broad feature set of F4HWN Fusion, including:
+The KN2Q firmware retains the practical feature set of its F4HWN v4.3.2 base, including:
 
 - Spectrum analyzer
 - Broadcast FM radio
@@ -42,32 +71,34 @@ This fork retains the broad feature set of F4HWN Fusion, including:
 - K5Viewer screen mirroring, screenshots, and remote control through UV Studio
 - Calibration backup and restoration through UV Studio
 
-For detailed descriptions of the inherited menus and operating features, see the [F4HWN firmware wiki](https://github.com/armel/uv-k1-k5v3-firmware-custom/wiki).
+For descriptions of inherited menus and operating features, see the [F4HWN firmware wiki](https://github.com/armel/uv-k1-k5v3-firmware-custom/wiki). Later F4HWN releases may differ from this v4.3.2-based fork.
 
 ## Matching CHIRP Driver
 
-This firmware uses an expanded scan-bank format and must be programmed with the matching KN2Q CHIRP driver:
+This firmware uses an expanded scan-bank format and must be programmed with the matching KN2Q driver:
 
 **[KN2Q UV-K5 CHIRP Driver](https://github.com/Trinity-Dan/uv-k5-chirp-driver)**
 
+Load the external module named `uvk5_kn2q.py` in CHIRP.
+
 > [!WARNING]
-> Do not use an incompatible F4HWN or stock CHIRP driver to upload channel or settings data to this firmware. It may interpret the scan-bank data incorrectly. Download from the radio with the matching KN2Q driver and save an untouched backup before making changes.
+> Do not upload channel or settings data with an incompatible stock or F4HWN CHIRP driver. It may omit or misinterpret the extended scan-bank data. Download with the matching KN2Q driver and save an untouched backup before making changes.
 
 ## Downloading a Release
 
 Prebuilt firmware images are available on the repository's [Releases page](https://github.com/Trinity-Dan/uv-k1-k5v3-firmware-kn2q/releases).
 
-Download the firmware image intended for your supported radio and keep the matching driver version with it. Development builds may contain unfinished changes; use a normal tagged release unless you specifically intend to test current development code.
+Download the image intended for your supported radio and keep the matching driver version with it. Development builds may contain unfinished changes; use a tagged release unless you specifically intend to test current development code.
 
 ## Flashing With UV Studio
 
-[UV Studio](https://armel.github.io/uvstudio/) can flash a local firmware image from a desktop web browser using Web Serial. A Chromium-based browser such as Chrome, Edge, Brave, or Opera is recommended.
+[UV Studio](https://armel.github.io/uvstudio/) can flash a local firmware image through Web Serial. Use a Chromium-based browser such as Chrome, Edge, Brave, or Opera.
 
-1. Download the correct `.bin` file from this repository.
+1. Download the correct `.bin` file.
 2. Open [UV Studio — Flash Firmware](https://armel.github.io/uvstudio/#flash).
 3. Connect a compatible USB programming cable.
-4. Put the radio into **DFU/flash mode**.
-5. In UV Studio, choose the option to load a local firmware file.
+4. Put the radio into DFU/flash mode.
+5. Choose the option to load a local firmware file.
 6. Select the downloaded `.bin` file.
 7. Click **Flash Firmware** and select the radio's serial port.
 8. Do not disconnect the cable or remove power until flashing is complete.
@@ -76,24 +107,27 @@ The radio should restart when the operation finishes.
 
 ## Back Up Calibration Data
 
-Calibration data is unique to the individual radio. Back it up after installing the firmware and before experimenting with other firmware builds.
+Calibration data is unique to each radio. Back it up after installing the firmware and before experimenting with other builds.
 
-1. Start the radio in normal operating mode.
+1. Start the radio normally.
 2. Open [UV Studio — Dump Calibration](https://armel.github.io/uvstudio/#dump-calib).
 3. Connect to the radio and select **Dump Calibration Data**.
-4. Download the resulting `calibration.dat` file.
-5. Rename it to include the radio model or serial number, especially if you own more than one radio.
+4. Download `calibration.dat`.
+5. Rename it to include the model or serial number, especially if you own multiple radios.
 
-Calibration data can be restored through [UV Studio — Restore Calibration](https://armel.github.io/uvstudio/#restore-calib). Never restore calibration data taken from a different radio.
+Calibration data can be restored through [UV Studio — Restore Calibration](https://armel.github.io/uvstudio/#restore-calib). Never restore calibration data from another radio.
 
 ## Recommended First Setup
 
 1. Flash a stable KN2Q firmware release.
-2. Back up the radio's calibration data.
-3. Load the matching KN2Q driver in CHIRP.
-4. Download the radio and save an untouched CHIRP image.
-5. Make a small test change and upload it.
-6. Confirm normal receive, transmit, scanning, and scan-bank operation before completing the rest of the programming.
+2. Perform **Reset All** on the radio.
+3. Back up the radio's calibration data.
+4. Load `uvk5_kn2q.py` in CHIRP.
+5. Download the reset radio and save an untouched CHIRP image.
+6. Add or edit a small number of channels and upload them.
+7. Confirm normal button, receive, transmit, scanning, and scan-bank operation before completing the configuration.
+
+If a button press unexpectedly causes transmit behavior after changing firmware or programming data, perform **Reset All**, download a fresh image with the matching KN2Q driver, add the desired channels to that fresh image, and upload it.
 
 ## Building From Source With Docker
 
@@ -108,7 +142,7 @@ Build the Fusion target with:
 ./compile-with-docker.sh Fusion
 ```
 
-The build script creates the Docker image when necessary, performs a clean CMake configuration, and writes the compiled files under:
+Compiled files are written under:
 
 ```text
 build/Fusion/
@@ -120,25 +154,25 @@ Additional CMake options can be appended to the command. For example:
 ./compile-with-docker.sh Fusion -DENABLE_SPECTRUM=ON
 ```
 
-To create the rolling development build:
+To create a development build:
 
 ```bash
 ./compile-with-docker.sh Fusion -DDEV=ON
 ```
 
-Development builds are identified as `DEV` in the firmware information screen.
+Development builds are identified as `DEV` in the firmware-information screen.
 
 ## Radio Performance
 
-These radios are inexpensive wideband transceivers and do not have the front-end filtering or dynamic range of professional equipment. Strong nearby signals can cause desensitization, distortion, false reception, or poor AM audio. Firmware can improve behavior but cannot eliminate the radio's hardware limitations.
+These inexpensive wideband radios do not have the front-end filtering or dynamic range of professional equipment. Strong nearby signals can cause desensitization, distortion, false reception, or poor AM audio. Firmware can improve behavior but cannot eliminate hardware limitations.
 
-Verify output, frequency accuracy, and spectral performance with appropriate test equipment before relying on a modified radio for critical communications.
+Verify output, frequency accuracy, and spectral performance with suitable test equipment before relying on a modified radio for critical communications.
 
 ## Credits
 
-This repository is a fork of the [F4HWN custom firmware for the UV-K1 and UV-K5 V3](https://github.com/armel/uv-k1-k5v3-firmware-custom), which was derived from [Egzumer's UV-K5 firmware](https://github.com/egzumer/uv-k5-firmware-custom) and ultimately from the pioneering open-source work of [DualTachyon](https://github.com/DualTachyon/uv-k5-firmware).
+This repository is a fork of the [F4HWN custom firmware for the UV-K1 and UV-K5 V3](https://github.com/armel/uv-k1-k5v3-firmware-custom), derived from [Egzumer's UV-K5 firmware](https://github.com/egzumer/uv-k5-firmware-custom) and ultimately from the pioneering open-source work of [DualTachyon](https://github.com/DualTachyon/uv-k5-firmware).
 
-Special thanks to F4HWN, muzkr, Egzumer, DualTachyon, OneOfEleven, fagci, the many upstream contributors, and the wider Quansheng experimentation community. This fork focuses on extending the multi-bank scan system to eleven banks while keeping the upstream work and authorship clearly recognized.
+Special thanks to F4HWN, muzkr, Egzumer, DualTachyon, OneOfEleven, fagci, the upstream contributors, and the wider Quansheng experimentation community. KN2Q focuses on practical scanning and operating improvements while keeping the inherited work and authorship clearly recognized.
 
 ## Open-Source Development
 
@@ -152,4 +186,4 @@ Flashing custom firmware always carries risk. This software is provided without 
 
 Copyright 2023 Dual Tachyon and subsequent contributors.
 
-Licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). See the repository's `LICENSE` file for the complete license text.
+Licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). See `LICENSE` for the complete license text.
